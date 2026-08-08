@@ -23,9 +23,34 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+local eslint_configs = {
+  ".eslintrc",
+  ".eslintrc.js",
+  ".eslintrc.cjs",
+  ".eslintrc.mjs",
+  ".eslintrc.json",
+  ".eslintrc.yaml",
+  ".eslintrc.yml",
+  "eslint.config.js", -- Flat config
+  "eslint.config.mjs", -- Flat config
+  "eslint.config.cjs", -- Flat config
+  "eslint.config.ts", -- Flat config
+}
+
 -- Eslint fix before saving
 vim.api.nvim_create_autocmd({ "BufWritePre" }, {
   pattern = { "*.js", "*.jsx", "*.ts", "*.tsx", "*.vue" },
   group = vim.api.nvim_create_augroup("EslintAutoFix", { clear = true }),
-  command = "LspEslintFixAll",
+  callback = function(args)
+    local buf_path = vim.api.nvim_buf_get_name(args.buf)
+    if buf_path == "" then
+      return
+    end
+
+    local has_eslint_config = vim.fs.find(eslint_configs, { path = vim.api.nvim_buf_get_name(0), upward = true })[1]
+
+    if has_eslint_config then
+      vim.cmd("LspEslintFixAll")
+    end
+  end,
 })
